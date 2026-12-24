@@ -1,0 +1,155 @@
+@inject DuanNet.Data.StoreDbContext Db
+@{
+    ViewData["Title"] = "Mã QR theo bàn";
+
+    var tables = new List<(string Name, string Area, string QrUrl)>();
+    try
+    {
+        var dbTables = Db.GetType().GetProperty("Tables")?.GetValue(Db) as System.Collections.IEnumerable;
+        if (dbTables != null)
+        {
+            foreach (var t in dbTables)
+            {
+                var type = t.GetType();
+                var name = type.GetProperty("Name")?.GetValue(t)?.ToString()
+                    ?? type.GetProperty("TableName")?.GetValue(t)?.ToString()
+                    ?? type.GetProperty("Title")?.GetValue(t)?.ToString()
+                    ?? "Bàn";
+                var area = type.GetProperty("Area")?.GetValue(t)?.ToString()
+                    ?? type.GetProperty("Zone")?.GetValue(t)?.ToString()
+                    ?? "Khu vực chính";
+                var idVal = type.GetProperty("Id")?.GetValue(t)
+                    ?? type.GetProperty("TableId")?.GetValue(t);
+                var qrUrl = idVal != null
+                    ? Url.Action("Qr", "Home", new { table = idVal }) ?? Url.Action("Qr", "Home") ?? "/Home/Qr"
+                    : Url.Action("Qr", "Home") ?? "/Home/Qr";
+
+                tables.Add((name, area, qrUrl));
+            }
+        }
+    }
+    catch
+    {
+        // Bỏ qua nếu chưa có DbSet Tables, dùng danh sách mặc định bên dưới
+    }
+
+    if (tables.Count == 0)
+    {
+        for (int i = 1; i <= 10; i++)
+        {
+         tables.Add(($"Bàn {i}", "Mộc Market", Url.Action("Qr", "Tables", new { tableNumber = i })!));        }
+    }
+}
+
+<style>
+    .qr-admin-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+
+    .qr-admin-hint {
+        margin: 0;
+        font-size: 0.92rem;
+        opacity: 0.8;
+    }
+
+    .qr-admin-btn {
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.05);
+        color: inherit;
+        font-size: 0.88rem;
+        cursor: pointer;
+    }
+
+        .qr-admin-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+    .qr-admin-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+        gap: 18px;
+    }
+
+    .qr-admin-card {
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 14px;
+        padding: 16px;
+        background: rgba(255, 255, 255, 0.02);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 10px;
+    }
+
+    .qr-admin-top {
+        width: 100%;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .qr-admin-name {
+        margin: 0;
+        font-size: 1.1rem;
+        font-weight: 700;
+    }
+
+    .qr-admin-area {
+        font-size: 0.8rem;
+        opacity: 0.72;
+    }
+
+    .qr-admin-box {
+        width: 176px;
+        height: 176px;
+        padding: 10px;
+        border-radius: 12px;
+        background: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .qr-admin-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+    .qr-admin-caption {
+        margin: 0;
+        font-size: 0.84rem;
+        opacity: 0.8;
+    }
+</style>
+
+<div class="qr-admin-toolbar">
+    <p class="qr-admin-hint">Danh sách mã QR theo bàn — quét để mở thực đơn và gọi món.</p>
+    <button type="button" class="qr-admin-btn" onclick="window.print()">In danh sách QR</button>
+</div>
+
+<div class="qr-admin-grid">
+    @foreach (var item in tables)
+    {
+        <article class="qr-admin-card">
+            <div class="qr-admin-top">
+                <h2 class="qr-admin-name">@item.Name</h2>
+                <span class="qr-admin-area">@item.Area</span>
+            </div>
+            <div class="qr-admin-box">
+                <img src="@item.QrUrl" alt="Mã QR @item.Name" loading="lazy" />
+            </div>
+            <p class="qr-admin-caption">Quét để xem thực đơn và gọi món</p>
+        </article>
+    }
+</div>
